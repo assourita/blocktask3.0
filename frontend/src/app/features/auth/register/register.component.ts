@@ -128,7 +128,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                   <mat-spinner diameter="18" *ngIf="isLoading"></mat-spinner>
                   {{ isLoading ? 'Création du compte…' : 'Créer mon compte' }}
                 </button>
-                <p class="au-legal">Un email de vérification vous sera envoyé pour activer votre compte.</p>
+                <p class="au-legal">Vos identifiants vous permettront d'accéder à votre espace après la création du compte.</p>
               </form>
             </div>
 
@@ -258,12 +258,19 @@ export class RegisterComponent implements OnInit {
       next: (res) => {
         this.isLoading = false;
         const email = res?.email || formData.email;
+        const verificationRequired = res?.email_verification_required === true;
         this.snackBar.open(
-          res?.message || 'Compte créé. Vérifiez votre email pour activer votre compte.',
+          res?.message || (verificationRequired
+            ? 'Compte créé. Vérifiez votre email pour activer votre compte.'
+            : 'Compte créé. Vous pouvez maintenant vous connecter.'),
           'Fermer',
           { duration: 6000 }
         );
-        this.router.navigate(['/verify-email'], { queryParams: { email } });
+        if (verificationRequired) {
+          this.router.navigate(['/verify-email'], { queryParams: { email } });
+        } else {
+          this.router.navigate(['/login'], { queryParams: { email } });
+        }
       },
       error: (error) => {
         this.isLoading = false;
