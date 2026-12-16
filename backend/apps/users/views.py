@@ -73,23 +73,27 @@ class RegisterView(generics.CreateAPIView):
                 defaults=enterprise_profile_defaults(user),
             )
 
-        try:
-            send_verification_email(user)
-            email_sent = True
-        except Exception as exc:
-            import logging
-            logging.getLogger(__name__).warning(
-                'Verification email failed for %s: %s', user.email, exc,
-            )
-            email_sent = False
-        
+        verification_required = email_verification_required(user)
+        email_sent = False
+        if verification_required:
+            try:
+                send_verification_email(user)
+                email_sent = True
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning(
+                    'Verification email failed for %s: %s', user.email, exc,
+                )
+
         return Response({
             'message': (
+                'Compte créé. Vous pouvez maintenant vous connecter.'
+                if not verification_required else
                 'Compte créé. Consultez votre boîte email pour activer votre compte.'
                 if email_sent else
-                'Compte créé. L\'envoi de l\'email de vérification a échoué — utilisez « Renvoyer l\'email » sur la page de vérification.'
+                'Compte créé, mais l\'envoi de l\'email de vérification a échoué. Vous pourrez en demander un nouveau.'
             ),
-            'email_verification_required': email_verification_required(user),
+            'email_verification_required': verification_required,
             'email_sent': email_sent,
             'email': user.email,
             'user': UserSerializer(user).data,
